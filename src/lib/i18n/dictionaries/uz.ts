@@ -1814,6 +1814,9 @@ const uz = {
   "many.rateLimited": "Juda ko'p nusxa qisqa vaqtda. Bir necha daqiqadan so'ng qayta urinib ko'ring.",
   "tasks.fileParticipants": "fayl topshiriq ishtirokchilariga ochiq",
   "groups.more": "Yana",
+  // Assign form: all staff, search
+  "assign.search": "Ism, login yoki lavozim bo'yicha qidirish",
+  "assign.noMatch": "Hech kim topilmadi. Boshqa so'z bilan qidirib ko'ring.",
 };
 
 export default uz;

@@ -1816,6 +1816,9 @@ const uzc: Dictionary = {
   "many.rateLimited": "Жуда кўп нусха қисқа вақтда. Бир неча дақиқадан сўнг қайта уриниб кўринг.",
   "tasks.fileParticipants": "файл топшириқ иштирокчиларига очиқ",
   "groups.more": "Яна",
+  // Assign form: all staff, search
+  "assign.search": "Исм, логин ёки лавозим бўйича қидириш",
+  "assign.noMatch": "Ҳеч ким топилмади. Бошқа сўз билан қидириб кўринг.",
 };
 
 export default uzc;

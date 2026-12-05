@@ -93,7 +93,11 @@ const GROUP_ORDER = [
 /** Leadership is marked apart from the rest, as the TZ asks. */
 const SET_APART = new Set(["LEADERSHIP", "NO_DEPT"]);
 
+/** Everyone the author may assign to, in one list — the tab before the rest. */
+const ALL = "ALL";
+
 function groupLabel(group: string, t: (key: MessageKey) => string): string {
+  if (group === ALL) return t("common.all");
   if (group === "TEAM") return t("team.title");
   if (group === "UYUSHMA") return t("role.UYUSHMA_RAISI");
   if (group === "LOYIHA") return t("role.LOYIHA_RAHBARI");
@@ -123,7 +127,16 @@ export function AssignForm({
     return GROUP_ORDER.filter((g) => present.has(g));
   }, [candidates]);
 
-  const [group, setGroup] = useState<string>(groups[0] ?? "TEAM");
+  // "All" comes first whenever there is more than one tab. It opens by default
+  // for whoever has no team of their own — the coordinator and the chairman's
+  // side reach the whole Assembly, and making them click through five tabs to
+  // find a person is the opposite of what the post is for. A head still opens
+  // on their own team, the common case.
+  const tabs = groups.length > 1 ? [ALL, ...groups] : groups;
+  const [group, setGroup] = useState<string>(
+    groups.includes("TEAM") ? "TEAM" : (tabs[0] ?? "TEAM"),
+  );
+  const [query, setQuery] = useState("");
   const [toUserId, setToUserId] = useState<number | null>(null);
   // Empty and off by default: handing work to one person is the common case
   // and must not cost a single extra tap, so the queue does not exist on
@@ -161,7 +174,20 @@ export function AssignForm({
     null,
   );
 
-  const visible = candidates.filter((c) => c.group === group);
+  // A search looks through everyone, whatever tab is open: somebody typing a
+  // name wants that person, not to first guess their department.
+  const needle = query.trim().toLowerCase();
+  const visible = needle
+    ? candidates.filter((c) =>
+        [c.full_name, c.login, c.position ?? ""].some((field) =>
+          field.toLowerCase().includes(needle),
+        ),
+      )
+    : group === ALL
+      ? candidates
+      : candidates.filter((c) => c.group === group);
+  // Name the department on each row whenever the list mixes departments.
+  const mixed = Boolean(needle) || group === ALL;
 
   /**
    * A tap on a person either chooses them or adds them to the end of the
@@ -334,12 +360,14 @@ export function AssignForm({
 
       {/* Departments you can assign to */}
       <div className="mt-4 flex flex-wrap gap-1.5">
-        {groups.map((g) => (
+        {tabs.map((g) => (
           <button
             key={g}
             type="button"
+            aria-pressed={g === group}
             onClick={() => {
               setGroup(g);
+              setQuery("");
               setToUserId(null);
             }}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold transition duration-150 ${
@@ -352,7 +380,7 @@ export function AssignForm({
           >
             {groupLabel(g, t)}
             <span className="ml-1.5 opacity-60">
-              {candidates.filter((c) => c.group === g).length}
+              {g === ALL ? candidates.length : candidates.filter((c) => c.group === g).length}
             </span>
           </button>
         ))}
@@ -427,8 +455,36 @@ export function AssignForm({
         </div>
       )}
 
+      {/* Search, once the list is long enough to need it. */}
+      {candidates.length > 6 && (
+        <label className="mt-3 block">
+          <span className="sr-only">{t("assign.search")}</span>
+          <span className="relative block">
+            <span className="muted pointer-events-none absolute inset-y-0 left-0 grid w-9 place-items-center">
+              <Icon name="search" className="size-4" />
+            </span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("assign.search")}
+              className={`${FIELD} pl-9`}
+            />
+          </span>
+        </label>
+      )}
+
       {/* Executor picker */}
-      <div className="scroll-thin mt-3 max-h-56 space-y-1 overflow-y-auto pr-1">
+      <div
+        className={`scroll-thin mt-3 space-y-1 overflow-y-auto pr-1 ${
+          mixed ? "max-h-80" : "max-h-56"
+        }`}
+      >
+        {visible.length === 0 && (
+          <p className="muted rounded-xl border border-dashed px-3 py-2.5 text-xs">
+            {t("assign.noMatch")}
+          </p>
+        )}
         {visible.map((candidate) => {
           // In chain mode a person can hold more than one turn (A → B → A is
           // an ordinary rework loop), so the marker is every position they
@@ -460,6 +516,11 @@ export function AssignForm({
                   {candidate.full_name}
                 </span>
                 <span className="muted block truncate text-xs">
+                  {mixed && (
+                    <span className="font-semibold text-[var(--ink)]">
+                      {groupLabel(candidate.group, t)} ·{" "}
+                    </span>
+                  )}
                   <span className="font-mono">@{candidate.login}</span>
                   {candidate.position ? ` · ${candidate.position}` : ""}
                 </span>
