@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { Badge, DateField, FIELD, Select } from "@/components/ui";
 import { ChainRow, type ChainStage } from "@/components/chain-row";
 import { TaskList } from "@/components/task-list";
+import type { Assignee } from "@/components/task-manage";
 import { initials } from "@/lib/format";
 import {
   PRIORITIES,
@@ -34,6 +35,13 @@ export interface Candidate {
   group: string;
 }
 
+/** The head who answers for a department — what "send it to GR" means. */
+export interface DepartmentHead {
+  department: string;
+  id: number;
+  full_name: string;
+}
+
 export interface ProjectOption {
   id: number;
   code: string;
@@ -47,6 +55,7 @@ const MAX_STAGES = 8;
 const CHAIN_ERROR: Record<string, MessageKey> = {
   TOO_MANY_STAGES: "chain.max",
   ADJACENT_DUPLICATE: "chain.duplicate",
+  CHAIN_AND_MANY: "many.notWithChain",
   FORBIDDEN: "chain.forbidden",
   REQUIRED: "form.required",
   DEADLINE_REQUIRED: "form.deadlineRequired",
@@ -90,10 +99,13 @@ function groupLabel(group: string, t: (key: MessageKey) => string): string {
 
 export function AssignForm({
   candidates,
+  heads,
   projects,
   room,
 }: {
   candidates: Candidate[];
+  /** One per department whose head this author may assign to. */
+  heads: DepartmentHead[];
   projects: ProjectOption[];
   /** What the TZ 3.5 limits are judged against, counted on the server. */
   room: PriorityRoom;
@@ -115,6 +127,11 @@ export function AssignForm({
   const [chain, setChain] = useState<ChainStage[]>([]);
   const [chainNote, setChainNote] = useState<string | null>(null);
   const nextKey = useRef(0);
+  // Several recipients: the same assignment, one copy each, so every
+  // department accepts and is reviewed on its own. Off by default, and never
+  // together with a chain — a chain is one piece of work passed along.
+  const [manyMode, setManyMode] = useState(false);
+  const [many, setMany] = useState<number[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Priority>("ORTA");
@@ -139,7 +156,15 @@ export function AssignForm({
    * queue. Both refusals are stated on the spot rather than silently ignored:
    * a control that does nothing reads as a broken control.
    */
+  function toggleMany(id: number) {
+    setMany((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+  }
+
   function pick(candidate: Candidate) {
+    if (manyMode) {
+      toggleMany(candidate.id);
+      return;
+    }
     if (!chainMode) {
       setToUserId(candidate.id);
       return;
@@ -175,7 +200,22 @@ export function AssignForm({
     });
   }
 
+  function toggleManyMode() {
+    setManyMode((on) => {
+      if (on) setMany([]);
+      else {
+        setChainMode(false);
+        setChain([]);
+        setChainNote(null);
+        if (toUserId) setMany([toUserId]);
+      }
+      return !on;
+    });
+  }
+
   function toggleChainMode() {
+    setManyMode(false);
+    setMany([]);
     setChainNote(null);
     setChainMode((on) => {
       if (on) setChain([]);
@@ -200,7 +240,12 @@ export function AssignForm({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!title.trim() || (chainMode ? chain.length === 0 : !toUserId)) {
+    const nobody = manyMode
+      ? many.length === 0
+      : chainMode
+        ? chain.length === 0
+        : !toUserId;
+    if (!title.trim() || nobody) {
       setMessage({ ok: false, text: t("form.required") });
       return;
     }
@@ -229,7 +274,9 @@ export function AssignForm({
         loyihaId: loyihaId ? Number(loyihaId) : null,
         // One shape or the other, never both: a chain of one is what a plain
         // assignment already is on the server.
-        ...(chainMode && chain.length > 0
+        ...(manyMode
+          ? { toUserIds: many }
+          : chainMode && chain.length > 0
           ? {
               stages: chain.map((stage) => ({
                 toUserId: stage.userId,
@@ -258,6 +305,8 @@ export function AssignForm({
     setChain([]);
     setChainMode(false);
     setChainNote(null);
+    setMany([]);
+    setManyMode(false);
     setMessage({ ok: true, text: t("form.success") });
     router.refresh();
   }
@@ -315,6 +364,55 @@ export function AssignForm({
         </span>
       </label>
 
+      <label className="mt-2 flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 transition duration-150 hover:bg-[var(--surface)]">
+        <input
+          type="checkbox"
+          checked={manyMode}
+          onChange={toggleManyMode}
+          className="mt-0.5 size-4 shrink-0 accent-navy-700"
+        />
+        <span className="min-w-0">
+          <span className="block text-xs font-semibold leading-snug">
+            {t("many.enable")}
+          </span>
+          <span className="muted block text-[11px] leading-snug">
+            {t("many.hint")}
+          </span>
+        </span>
+      </label>
+
+      {/* "To GR, FR and PR" in one tap each: a department is reached
+          through the head who answers for it. */}
+      {manyMode && heads.length > 0 && (
+        <div className="mt-3">
+          <p className="muted mb-1.5 text-[11px] font-semibold uppercase tracking-wide">
+            {t("many.departments")}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {heads.map((head) => {
+              const on = many.includes(head.id);
+              return (
+                <button
+                  key={head.department}
+                  type="button"
+                  aria-pressed={on}
+                  title={head.full_name}
+                  onClick={() => toggleMany(head.id)}
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition duration-150 ${
+                    on
+                      ? "bg-navy-900 text-white dark:bg-navy-600"
+                      : "border hover:bg-[var(--surface)]"
+                  }`}
+                >
+                  {on && <Icon name="check" className="size-3.5" />}
+                  {groupLabel(head.department, t)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Executor picker */}
       <div className="scroll-thin mt-3 max-h-56 space-y-1 overflow-y-auto pr-1">
         {visible.map((candidate) => {
@@ -324,7 +422,11 @@ export function AssignForm({
           const spots = chain
             .map((stage, index) => (stage.userId === candidate.id ? index + 1 : 0))
             .filter(Boolean);
-          const chosen = chainMode ? spots.length > 0 : toUserId === candidate.id;
+          const chosen = manyMode
+            ? many.includes(candidate.id)
+            : chainMode
+              ? spots.length > 0
+              : toUserId === candidate.id;
           return (
             <button
               key={candidate.id}
@@ -414,6 +516,17 @@ export function AssignForm({
             </p>
           )}
         </div>
+      )}
+
+      {manyMode && (
+        <p className="muted mt-3 text-xs">
+          {many.length === 0
+            ? t("many.none")
+            : `${t("many.count")}: `}
+          {many.length > 0 && (
+            <span className="font-semibold tabular-nums text-[var(--ink)]">{many.length}</span>
+          )}
+        </p>
       )}
 
       {/* Fields */}
@@ -594,7 +707,14 @@ export function AssignForm({
   );
 }
 
-export function SentTasks({ tasks }: { tasks: TaskRow[] }) {
+export function SentTasks({
+  tasks,
+  people,
+}: {
+  tasks: TaskRow[];
+  /** The author's assignable list, for reassigning. */
+  people: Assignee[];
+}) {
   const t = useT();
   const [status, setStatus] = useState<string>("ALL");
 
@@ -636,6 +756,7 @@ export function SentTasks({ tasks }: { tasks: TaskRow[] }) {
       <TaskList
         tasks={filtered}
         variant="sent"
+        people={people}
         emptyText={t("tasks.empty.assign")}
       />
     </div>

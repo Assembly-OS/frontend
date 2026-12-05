@@ -1,7 +1,8 @@
 import { createTranslator } from "@/lib/i18n";
 import { currentLocale, requireUser } from "@/lib/session";
-import { overdueReceived, overdueSent } from "@/lib/queries";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { assignableUsers, overdueReceived, overdueSent } from "@/lib/queries";
+import { overseesWork } from "@/lib/oversight";
+import { Button, EmptyState, PageHeader } from "@/components/ui";
 import { TaskList } from "@/components/task-list";
 import { isManager, receivesTasks } from "@/lib/types";
 
@@ -19,6 +20,17 @@ export default async function OverduePage() {
   const received = receivesTasks(user.role) ? await overdueReceived(user.id) : [];
   const sent = isManager(user.role) ? await overdueSent(user.id) : [];
   const total = received.length + sent.length;
+  // Late work is where a deadline gets moved or the work handed to someone
+  // else, so the author's cards here carry the same controls as on the
+  // assign page.
+  const people =
+    sent.length > 0
+      ? (await assignableUsers(user)).map((person) => ({
+          id: person.id,
+          full_name: person.full_name,
+          group: person.department ?? "",
+        }))
+      : [];
 
   return (
     <>
@@ -26,12 +38,21 @@ export default async function OverduePage() {
         title={t("tasks.overdue.title")}
         description={t("tasks.overdue.desc")}
         action={
+          <span className="flex flex-wrap items-center gap-2">
+            {/* Everyone's late work, not just one's own: the overview's
+                overdue filter. */}
+            {overseesWork(user) && (
+              <Button variant="secondary" href="/tasks/org?bucket=overdue">
+                {t("org.allOverdue")}
+              </Button>
+            )}
           <span
             className={`panel px-3.5 py-2 text-sm font-semibold ${
               total > 0 ? "text-rose-600 dark:text-rose-400" : ""
             }`}
           >
             {total} {t("common.count")}
+          </span>
           </span>
         }
       />
@@ -66,6 +87,7 @@ export default async function OverduePage() {
               <TaskList
                 tasks={sent}
                 variant="sent"
+                people={people}
                 emptyText={t("tasks.empty.overdue")}
                 filterable={false}
               />

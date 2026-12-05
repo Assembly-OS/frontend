@@ -38,6 +38,7 @@ import type { ProposalView, RunRow } from "@/lib/agents/orchestrator";
 import { AgentsPanel } from "./agents-panel";
 import { ProjectsPanel } from "./projects-panel";
 import { TasksPanel } from "./tasks-panel";
+import { CoordinatorsPanel } from "./coordinators-panel";
 
 /** Maps a server error code onto a message the administrator can act on. */
 const ERRORS: Record<string, MessageKey> = {
@@ -541,6 +542,8 @@ export function AdminClient({
               />
             </Panel>
           )}
+
+          <CoordinatorsPanel staff={staff} />
 
           <Panel
             title={`${t("admin.staffCount")}: ${activeCount} / ${staff.length}`}

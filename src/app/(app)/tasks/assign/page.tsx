@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 import { createTranslator } from "@/lib/i18n";
 import { currentLocale, requireUser } from "@/lib/session";
-import { assignableUsers, assignedTasks, projects } from "@/lib/queries";
+import { assignableUsers, assignedTasks, departmentStats, projects } from "@/lib/queries";
 import { priorityRoom } from "@/lib/priority-limits";
 import { PageHeader } from "@/components/ui";
 import { isManager, type User } from "@/lib/types";
-import { AssignForm, SentTasks, type Candidate } from "./assign-client";
+import { AssignForm, SentTasks, type Candidate, type DepartmentHead } from "./assign-client";
 
 /**
  * Which tab a person appears under in the assignment form.
@@ -52,6 +52,16 @@ export default async function AssignPage() {
     group: groupOf(candidate, user),
   }));
 
+  // A department is addressed through its head — the same head the
+  // dashboard names (`departmentStats`: the earliest one, so the assistant,
+  // who also carries the role, is never mistaken for it). Only heads this
+  // author may assign to are offered.
+  const reachable = new Map(candidates.map((candidate) => [candidate.login, candidate]));
+  const heads: DepartmentHead[] = (await departmentStats()).flatMap((row) => {
+    const head = row.head_login ? reachable.get(row.head_login) : undefined;
+    return head ? [{ department: row.department, id: head.id, full_name: head.full_name }] : [];
+  });
+
   const sent = await assignedTasks(user.id);
   const projectOptions = (await projects(user)).map((project) => ({
     id: project.id,
@@ -71,13 +81,14 @@ export default async function AssignPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <AssignForm
           candidates={candidates}
+          heads={heads}
           projects={projectOptions}
           room={await priorityRoom(user.id)}
         />
 
         <div>
           <h2 className="mb-3 text-sm font-semibold">{t("tasks.sentByMe")}</h2>
-          <SentTasks tasks={sent} />
+          <SentTasks tasks={sent} people={candidates} />
         </div>
       </div>
     </>
