@@ -8,7 +8,7 @@ import { isAssociationRole, isExternal, isManager, receivesTasks } from "@/lib/t
 import { canRead } from "@/lib/crm-access";
 import { canSubmitToAi } from "@/lib/agents/access";
 import { readsMeetings } from "@/lib/meeting-visibility";
-import { may, readsAudit } from "@/lib/permissions";
+import { may, overseesWork, readsAudit } from "@/lib/permissions";
 
 export default async function AppLayout({
   children,
@@ -197,6 +197,15 @@ export default async function AppLayout({
       icon: "users",
       group: "nav.group.manage",
     });
+    // The whole Assembly's assignments, for those who oversee its work.
+    if (overseesWork(user)) {
+      nav.push({
+        href: "/tasks/org",
+        labelKey: "nav.org",
+        icon: "grid",
+        group: "nav.group.manage",
+      });
+    }
     nav.push({
       href: "/statistics",
       labelKey: "nav.statistics",

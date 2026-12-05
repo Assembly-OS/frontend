@@ -1,4 +1,4 @@
-import { seesEverything } from "@/lib/oversight";
+import { overseesWork, seesEverything } from "@/lib/oversight";
 import { redirect } from "next/navigation";
 import { homePath } from "@/lib/permissions";
 import Link from "next/link";
@@ -6,6 +6,7 @@ import { createTranslator, type MessageKey } from "@/lib/i18n";
 import { currentLocale, requireUser } from "@/lib/session";
 import {
   counters,
+  deskCounts,
   departmentStats,
   orgTotals,
   rais,
@@ -176,7 +177,12 @@ export default async function DashboardPage() {
 
       {/* TZ 8.4: the chairman's four blocks come first — what needs him,
           the clusters, the month's results, the decisions due. */}
-      {seesEverything(user) && <ChairmanHome user={user} t={t} locale={locale} />}
+      {/* The coordinator's desk — and the assistant's: both hand out work
+          across the Assembly and also receive it, so the counters above are
+          the inbox and this strip is what they sent, by where it stands. */}
+      {overseesWork(user) && receives && <CoordinatorDesk userId={user.id} t={t} />}
+
+      {overseesWork(user) && <ChairmanHome user={user} t={t} locale={locale} />}
 
       {/* TZ 7.5: the six signals, for whoever manages people or projects. */}
       {manager && (
@@ -188,7 +194,7 @@ export default async function DashboardPage() {
       {/* Rais command centre */}
       {/* The chairman's view of the whole Assembly — and his assistant's,
           who is asked the same questions about it. */}
-      {seesEverything(user) && <CommandCentre t={t} />}
+      {overseesWork(user) && <CommandCentre t={t} />}
 
       {/* The CRM at a glance, plus whatever is about to go wrong. */}
       <CrmBlock user={user} t={t} />
@@ -269,6 +275,9 @@ export default async function DashboardPage() {
               {manager && (
                 <QuickLink href="/statistics" icon="chart" label={t("nav.statistics")} />
               )}
+              {overseesWork(user) && (
+                <QuickLink href="/tasks/org" icon="chart" label={t("nav.org")} />
+              )}
             </div>
           </Panel>
 
@@ -340,6 +349,49 @@ async function TeamPanel({
         }))}
       />
     </Panel>
+  );
+}
+
+async function CoordinatorDesk({
+  userId,
+  t,
+}: {
+  userId: number;
+  t: (key: MessageKey) => string;
+}) {
+  const d = await deskCounts(userId);
+  return (
+    <section className="mt-6" aria-labelledby="desk-title">
+      <h2 id="desk-title" className="mb-3 text-sm font-semibold">
+        {t("desk.title")}
+      </h2>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <StatCard label={t("desk.created")} value={d.created} icon="send" tone="navy" href="/tasks/assign" />
+        <StatCard
+          label={t("desk.pendingReview")}
+          value={d.pendingReview}
+          icon="check"
+          tone={d.pendingReview > 0 ? "gold" : "slate"}
+          href="/tasks/review"
+        />
+        <StatCard label={t("desk.approved")} value={d.approved} icon="check" tone="emerald" href="/tasks/assign" />
+        <StatCard
+          label={t("desk.returned")}
+          value={d.returned}
+          icon="arrow"
+          tone="slate"
+          href="/tasks/assign"
+        />
+        <StatCard label={t("desk.rejected")} value={d.rejected} icon="close" tone="slate" href="/tasks/assign" />
+        <StatCard
+          label={t("desk.overdue")}
+          value={d.overdue}
+          icon="alert"
+          tone={d.overdue > 0 ? "rose" : "slate"}
+          href="/tasks/overdue"
+        />
+      </div>
+    </section>
   );
 }
 

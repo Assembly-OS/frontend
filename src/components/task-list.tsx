@@ -8,6 +8,7 @@ import { Icon } from "./icons";
 import { StageDetail } from "./stage-detail";
 import { StageStrip } from "./stage-strip";
 import { ProgressJournal } from "./progress-journal";
+import { TaskManage, manageable, type Assignee } from "./task-manage";
 import {
   daysUntil,
   formatDate,
@@ -33,7 +34,9 @@ export type TaskVariant =
   | "review"
   | "sent"
   | "overdue"
-  | "report";
+  | "report"
+  /** Read-only: anybody's assignment, seen from the organisation's list. */
+  | "org";
 
 /** Past its deadline and still in play — a closed task is never "late". */
 function isOverdue(task: TaskRow): boolean {
@@ -121,9 +124,11 @@ function canWithdraw(variant: TaskVariant, status: string): boolean {
 function TaskCard({
   task,
   variant,
+  people,
 }: {
   task: TaskRow;
   variant: TaskVariant;
+  people?: Assignee[];
 }) {
   const t = useT();
   const router = useRouter();
@@ -152,6 +157,10 @@ function TaskCard({
   // Two presses, not a modal: the second press is the confirmation, and it
   // says what it will do rather than asking "are you sure?".
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // The author's edit / reassign / reopen share the action row; while one of
+  // their forms is open, withdrawing steps aside.
+  const manages = variant === "sent" && !!people && manageable(task, people);
+  const [managing, setManaging] = useState(false);
 
   async function withdraw() {
     setBusy(true);
@@ -310,11 +319,21 @@ function TaskCard({
           )}
 
           <div className="muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            {/* On the organisation's list neither side is "me", so both are
+                named: who handed it out, and who holds it. */}
+            {variant === "org" && (
+              <span>
+                {t("tasks.from")}: <span className="font-medium">{task.from_name}</span>
+              </span>
+            )}
             <span>
               {counterpart.label}:{" "}
               <span className="font-medium">{counterpart.name}</span>{" "}
               <span className="font-mono">@{counterpart.login}</span>
             </span>
+            {variant === "org" && task.to_department && (
+              <span>{t(`dept.${task.to_department}` as MessageKey).split(" — ")[0]}</span>
+            )}
             {/* Open-ended work has no date to count down to; what matters is
                 when it was last reported on, and how often it should be. */}
             {task.kind === "MUDDATSIZ" ? (
@@ -529,7 +548,7 @@ function TaskCard({
         </div>
       )}
 
-      {!pendingAction && (actions.length > 0 || canWithdraw(variant, task.status)) && (
+      {!pendingAction && (actions.length > 0 || canWithdraw(variant, task.status) || manages) && (
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4">
           {actions.map((action) => (
             <button
@@ -543,7 +562,11 @@ function TaskCard({
             </button>
           ))}
 
-          {canWithdraw(variant, task.status) &&
+          {manages && people && (
+            <TaskManage task={task} people={people} onModeChange={setManaging} />
+          )}
+
+          {canWithdraw(variant, task.status) && !managing &&
             (confirmDelete ? (
               <>
                 <button
@@ -615,10 +638,13 @@ export function TaskList({
   variant,
   emptyText,
   filterable = true,
+  people,
 }: {
   tasks: TaskRow[];
   variant: TaskVariant;
   emptyText: string;
+  /** Who the author may hand work to — turns on edit / reassign / reopen. */
+  people?: Assignee[];
   /** Off where the page itself is already one filtered slice (e.g. overdue). */
   filterable?: boolean;
 }) {
@@ -674,7 +700,7 @@ export function TaskList({
       ) : (
         <>
           {page.map((task) => (
-            <TaskCard key={task.id} task={task} variant={variant} />
+            <TaskCard key={task.id} task={task} variant={variant} people={people} />
           ))}
           {visible.length > page.length && (
             <Button
