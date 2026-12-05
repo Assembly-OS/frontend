@@ -1816,6 +1816,9 @@ const ru: Dictionary = {
   "many.rateLimited": "Слишком много копий за короткое время. Попробуйте через несколько минут.",
   "tasks.fileParticipants": "файл доступен участникам поручения",
   "groups.more": "Ещё",
+  // Assign form: all staff, search
+  "assign.search": "Поиск по имени, логину или должности",
+  "assign.noMatch": "Никого не нашлось. Попробуйте другое слово.",
 };
 
 export default ru;

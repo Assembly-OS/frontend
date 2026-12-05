@@ -1816,6 +1816,9 @@ const en: Dictionary = {
   "many.rateLimited": "Too many copies in a short time. Try again in a few minutes.",
   "tasks.fileParticipants": "the file opens to the assignment's own people",
   "groups.more": "More",
+  // Assign form: all staff, search
+  "assign.search": "Search by name, login or position",
+  "assign.noMatch": "Nobody matches. Try another word.",
 };
 
 export default en;
