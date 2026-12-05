@@ -1803,6 +1803,17 @@ const uz = {
   "admin.coord.errNot": "Bu xodim koordinator emas.",
   "admin.coord.errRole": "Bu rolga qaytarib bo'lmaydi — to'liq tahrirlash shaklidan foydalaning.",
   "admin.coord.errInactive": "Hisob o'chirilgan. Avval uni yoqing.",
+  // Task groups, delegated review
+  "groups.title": "Bir nechta bo'limga berilgan topshiriqlar",
+  "groups.done": "bajarildi",
+  "reviewer.label": "Natijani kim tekshiradi",
+  "reviewer.me": "Men (topshiriq beruvchi)",
+  "reviewer.hint": "Tekshiruvchi faqat shu topshiriqni qabul qiladi yoki qaytaradi. Ijrochi o'z ishini tekshira olmaydi.",
+  "reviewer.bad": "Tekshiruvchi rahbar yoki koordinator bo'lishi kerak.",
+  "reviewer.self": "Ijrochi o'z ishini tekshira olmaydi — boshqa tekshiruvchi tanlang.",
+  "many.rateLimited": "Juda ko'p nusxa qisqa vaqtda. Bir necha daqiqadan so'ng qayta urinib ko'ring.",
+  "tasks.fileParticipants": "fayl topshiriq ishtirokchilariga ochiq",
+  "groups.more": "Yana",
 };
 
 export default uz;

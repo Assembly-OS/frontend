@@ -466,7 +466,17 @@ function TaskCard({
               initiallyWriting={writeNow}
             />
           )}
-          {task.result_file_name && (
+          {/* The file opens to the task's own people only (author, holder,
+              reviewer). On the Assembly-wide list the viewer is usually none
+              of them, so the name is shown without a link that would refuse. */}
+          {task.result_file_name && variant === "org" && (
+            <p className="muted flex items-center gap-2 text-xs">
+              <Icon name="file" className="size-4 shrink-0" />
+              <span className="min-w-0 truncate">{task.result_file_name}</span>
+              <span className="shrink-0">· {t("tasks.fileParticipants")}</span>
+            </p>
+          )}
+          {task.result_file_name && variant !== "org" && (
             <a
               href={`/api/tasks/${task.id}/result-file`}
               className="flex items-center gap-2 rounded-xl border px-3 py-2 transition hover:bg-[var(--surface)]"

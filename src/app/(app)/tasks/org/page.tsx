@@ -8,6 +8,7 @@ import {
   ORG_PAGE,
   departmentStats,
   orgTasks,
+  taskGroups,
   workload,
   type OrgBucket,
 } from "@/lib/queries";
@@ -15,6 +16,7 @@ import { DEPARTMENTS } from "@/lib/types";
 import { formatNumber, percent } from "@/lib/format";
 import { Button, EmptyState, FIELD, PageHeader, Panel, ProgressBar, TableWrap, Td, Th } from "@/components/ui";
 import { TaskList } from "@/components/task-list";
+import { TaskGroups } from "@/components/task-groups";
 import { Icon } from "@/components/icons";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -180,6 +182,12 @@ async function Tasks({
 
   return (
     <div className="space-y-3">
+      {/* The first page only: the groups are the latest, not a filtered slice. */}
+      {page === 1 && !q && !department && !bucket && (
+        <div className="mb-3">
+          <TaskGroups groups={await taskGroups()} t={t} showAuthor />
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5">
         <Link href={href({ bucket: null, page: null })} className={chip(!bucket)} aria-current={!bucket ? "true" : undefined}>
           {t("common.all")}
