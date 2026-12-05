@@ -22,6 +22,8 @@ import {
   type TaskRow,
   TASK_SCOPES,
   type TaskScope,
+  isManager,
+  type Role,
 } from "@/lib/types";
 import type { MessageKey } from "@/lib/i18n";
 import { priorityRefusal, type PriorityRoom } from "@/lib/priority-rules";
@@ -56,6 +58,9 @@ const CHAIN_ERROR: Record<string, MessageKey> = {
   TOO_MANY_STAGES: "chain.max",
   ADJACENT_DUPLICATE: "chain.duplicate",
   CHAIN_AND_MANY: "many.notWithChain",
+  BAD_REVIEWER: "reviewer.bad",
+  SELF_REVIEW: "reviewer.self",
+  RATE_LIMITED: "many.rateLimited",
   FORBIDDEN: "chain.forbidden",
   REQUIRED: "form.required",
   DEADLINE_REQUIRED: "form.deadlineRequired",
@@ -132,6 +137,13 @@ export function AssignForm({
   // together with a chain — a chain is one piece of work passed along.
   const [manyMode, setManyMode] = useState(false);
   const [many, setMany] = useState<number[]>([]);
+  // Who checks the result: the author by default; another head or the
+  // coordinator when the author hands the review over (per task).
+  const [reviewerId, setReviewerId] = useState("");
+  const reviewers = useMemo(
+    () => candidates.filter((candidate) => isManager(candidate.role as Role)),
+    [candidates],
+  );
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Priority>("ORTA");
@@ -272,6 +284,7 @@ export function AssignForm({
         targetUnit:
           kind === "MUDDATSIZ" && target.trim() ? targetUnit.trim() || null : null,
         loyihaId: loyihaId ? Number(loyihaId) : null,
+        reviewerId: reviewerId ? Number(reviewerId) : null,
         // One shape or the other, never both: a chain of one is what a plain
         // assignment already is on the server.
         ...(manyMode
@@ -300,6 +313,7 @@ export function AssignForm({
     setDescription("");
     setDeadline("");
     setLoyihaId("");
+    setReviewerId("");
     setScope("HAFTALIK");
     setToUserId(null);
     setChain([]);
@@ -664,6 +678,21 @@ export function AssignForm({
               />
             </div>
           )}
+
+          <label className="block sm:col-span-2">
+            <span className="muted mb-1.5 block text-[11px] font-semibold uppercase tracking-wide">
+              {t("reviewer.label")}
+            </span>
+            <Select value={reviewerId} onChange={(e) => setReviewerId(e.target.value)}>
+              <option value="">{t("reviewer.me")}</option>
+              {reviewers.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.full_name} — {t(`role.${person.role}` as MessageKey)}
+                </option>
+              ))}
+            </Select>
+            <span className="muted mt-1 block text-[11px]">{t("reviewer.hint")}</span>
+          </label>
 
           <label className="block sm:col-span-2">
             <span className="muted mb-1.5 block text-[11px] font-semibold uppercase tracking-wide">

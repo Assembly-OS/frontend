@@ -1805,6 +1805,17 @@ const en: Dictionary = {
   "admin.coord.errNot": "This person is not a coordinator.",
   "admin.coord.errRole": "Can't return to that role here — use the full edit form.",
   "admin.coord.errInactive": "The account is switched off. Switch it on first.",
+  // Task groups, delegated review
+  "groups.title": "Assignments to several departments",
+  "groups.done": "done",
+  "reviewer.label": "Who checks the result",
+  "reviewer.me": "Me (the author)",
+  "reviewer.hint": "The reviewer approves or returns this assignment only. Nobody can check their own work.",
+  "reviewer.bad": "The reviewer must be a head or a coordinator.",
+  "reviewer.self": "Nobody can check their own work — choose another reviewer.",
+  "many.rateLimited": "Too many copies in a short time. Try again in a few minutes.",
+  "tasks.fileParticipants": "the file opens to the assignment's own people",
+  "groups.more": "More",
 };
 
 export default en;

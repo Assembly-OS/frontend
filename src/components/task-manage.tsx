@@ -27,6 +27,7 @@ const ERRORS: Record<string, MessageKey> = {
   CLOSED: "manage.error.closed",
   BAD_STATE: "manage.error.state",
   SAME_PERSON: "manage.error.same",
+  SELF_REVIEW: "reviewer.self",
   ADJACENT_DUPLICATE: "chain.duplicate",
   DEADLINE_REQUIRED: "form.deadlineRequired",
   REASON_REQUIRED: "tasks.reasonRequired",

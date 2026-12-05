@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { createTranslator } from "@/lib/i18n";
 import { currentLocale, requireUser } from "@/lib/session";
-import { assignableUsers, assignedTasks, departmentStats, projects } from "@/lib/queries";
+import { assignableUsers, assignedTasks, departmentStats, projects, taskGroups } from "@/lib/queries";
+import { TaskGroups } from "@/components/task-groups";
 import { priorityRoom } from "@/lib/priority-limits";
 import { PageHeader } from "@/components/ui";
 import { isManager, type User } from "@/lib/types";
@@ -86,9 +87,12 @@ export default async function AssignPage() {
           room={await priorityRoom(user.id)}
         />
 
-        <div>
+        <div className="min-w-0 space-y-6">
+          <TaskGroups groups={await taskGroups(user.id)} t={t} />
+          <div>
           <h2 className="mb-3 text-sm font-semibold">{t("tasks.sentByMe")}</h2>
           <SentTasks tasks={sent} people={candidates} />
+          </div>
         </div>
       </div>
     </>
